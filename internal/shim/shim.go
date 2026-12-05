@@ -36,6 +36,10 @@ type Translated struct {
 	Request speechify.Request
 	Format  audio.Format
 	Backend Backend
+	// EmptyAudio, when set, short-circuits the upstream call and answers 200
+	// with an empty body in Format.ContentType. Providers opt in explicitly
+	// (e.g. Vapi sends whitespace-only voice-requests that expect no audio).
+	EmptyAudio bool
 }
 
 // Provider describes one TTS dialect the shim can speak.
@@ -92,6 +96,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	tr, err := h.provider.Translate(r, Defaults{Model: h.cfg.DefaultModel})
 	if err != nil {
 		h.provider.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if tr.EmptyAudio {
+		w.Header().Set("Content-Type", tr.Format.ContentType)
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 

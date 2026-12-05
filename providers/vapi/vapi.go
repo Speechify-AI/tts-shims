@@ -66,9 +66,6 @@ func (*Provider) Translate(r *http.Request, def shim.Defaults) (shim.Translated,
 		return shim.Translated{}, fmt.Errorf("message.type must be voice-request")
 	}
 	text := strings.TrimSpace(in.Message.Text)
-	if text == "" {
-		return shim.Translated{}, fmt.Errorf("message.text is required")
-	}
 
 	format, err := resolveFormat(in.Message.SampleRate)
 	if err != nil {
@@ -82,8 +79,9 @@ func (*Provider) Translate(r *http.Request, def shim.Defaults) (shim.Translated,
 			Model:        resolveModel(def.Model),
 			OutputFormat: format.OutputFormat,
 		},
-		Format:  format,
-		Backend: shim.BackendStream,
+		Format:     format,
+		Backend:    shim.BackendStream,
+		EmptyAudio: text == "",
 	}, nil
 }
 
